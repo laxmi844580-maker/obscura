@@ -1,0 +1,33 @@
+name: Public CSC endpoint diagnostic
+on:
+  push:
+    branches: [diagnostics/csc-public-endpoints]
+    paths: ['.github/workflows/csc-public-diagnostic.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install verified Obscura
+        run: |
+          curl -fLsS --max-time 60 https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz -o obscura.tar.gz
+          echo "c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25  obscura.tar.gz" | sha256sum -c -
+          tar -xzf obscura.tar.gz
+          chmod +x obscura
+          ./obscura --version
+      - name: Verify public health endpoint
+        run: |
+          curl -fsS --max-time 100 https://csc-whatsapp-ai-agent.onrender.com/healthz -o health.json
+          python3 -c 'import json; assert json.load(open("health.json"))["status"] == "ok"; print("Health response: OK")'
+      - name: Verify public home page with Obscura
+        run: |
+          ./obscura fetch https://csc-whatsapp-ai-agent.onrender.com/ --eval "document.body.innerText" | tee browser-result.txt
+          grep -Fq 'CSC AI Agent server is running' browser-result.txt
+          echo "Obscura navigation: PASS"
+      - name: Confirm unauthenticated webhook is rejected
+        run: |
+          code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' https://csc-whatsapp-ai-agent.onrender.com/webhook)
+          echo "Unauthenticated GET status: $code"
+          test "$code" = 403
