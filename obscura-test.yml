@@ -1,0 +1,31 @@
+name: Obscura AI Browser Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Download Obscura
+        run: |
+          curl -fL https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz -o obscura.tar.gz
+          echo "c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25  obscura.tar.gz" | sha256sum -c -
+          tar -xzf obscura.tar.gz
+          chmod +x obscura
+
+      - name: Check Version
+        run: ./obscura --version
+
+      - name: Test AI Browser
+        run: |
+          ./obscura fetch https://example.com --eval "document.title"
+
+      - name: Test Completed
+        run: echo "Obscura browser test completed successfully"
+        
